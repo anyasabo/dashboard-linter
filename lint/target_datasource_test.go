@@ -117,12 +117,40 @@ func TestTargetIsPrometheus(t *testing.T) {
 			target: Target{Datasource: "prometheus-uid"},
 			want:   true,
 		},
+		{
+			name:   "a datasource object with the prometheus type falls back to the dashboard datasource",
+			target: Target{Datasource: map[string]interface{}{"uid": "prometheus-uid", "type": "prometheus"}},
+			want:   true,
+		},
+		{
+			name:   "a datasource object with the loki type is not prometheus",
+			target: Target{Datasource: map[string]interface{}{"uid": "loki-uid", "type": "loki"}},
+			want:   false,
+		},
+		{
+			name:   "a datasource object with another type is not prometheus",
+			target: Target{Datasource: map[string]interface{}{"uid": "victorialogs", "type": "victoriametrics-logs-datasource"}},
+			want:   false,
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := d.targetIsPrometheus(tc.target); got != tc.want {
-				t.Errorf("targetIsPrometheus() = %v, want %v", got, tc.want)
+				t.Errorf("targetIsPrometheus(%v) = %v, want %v", tc.target.Datasource, got, tc.want)
 			}
 		})
+	}
+}
+
+func TestTargetIsPrometheusLokiDashboard(t *testing.T) {
+	d := dashboardFromVariables(t, []Template{
+		{Name: "loki_datasource", Type: "datasource", Query: "loki"},
+	})
+
+	// The prometheus type does not decide alone: the dashboard datasource
+	// still decides for a target that does not resolve through a variable.
+	target := Target{Datasource: map[string]interface{}{"uid": "prometheus-uid", "type": "prometheus"}}
+	if d.targetIsPrometheus(target) {
+		t.Errorf("targetIsPrometheus(%v) = true, want false", target.Datasource)
 	}
 }
 

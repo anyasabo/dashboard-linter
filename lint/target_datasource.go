@@ -72,12 +72,17 @@ func targetPlugin(d Dashboard, t Target) (string, bool) {
 }
 
 // targetIsPrometheus reports whether the target queries a Prometheus
-// datasource. The datasource variable that the reference names decides, and
-// the dashboard-level datasource template decides for the targets that do
-// not resolve.
+// datasource. The datasource variable that the reference names decides. A
+// target with a datasource object that carries a type other than Prometheus
+// is not a Prometheus target. The dashboard-level datasource template decides
+// for the remaining targets, also for a target with the Prometheus type, which
+// keeps the behavior of the dashboards without a Prometheus template.
 func (d Dashboard) targetIsPrometheus(t Target) bool {
 	if plugin, ok := targetPlugin(d, t); ok {
 		return plugin == Prometheus
+	}
+	if ds, err := t.GetDataSource(); err == nil && ds.Type != "" && ds.Type != Prometheus {
+		return false
 	}
 	template := getTemplateDatasource(d)
 	return template != nil && template.Query == Prometheus
