@@ -32,8 +32,9 @@ type ConfigurationEntry struct {
 	Panel     string `json:"panel,omitempty"`
 	// Alerts are currently included, so we can read in configuration for Mixtool.
 	Alert string `json:"alert,omitempty"`
-	// This gets (un)marshalled as a string, because a 0 index is valid, but also the zero value of an int
-	TargetIdx string `json:"targetIdx"`
+	// This gets (un)marshalled as a string, because a 0 index is valid, but also the zero value of an int.
+	// Without the yaml tag, yaml.v3 reads the lowercase key "targetidx", and ignores the documented "targetIdx".
+	TargetIdx string `json:"targetIdx" yaml:"targetIdx"`
 }
 
 func (cre *ConfigurationRuleEntries) AddEntry(e ConfigurationEntry) {
